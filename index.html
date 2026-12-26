@@ -34,12 +34,23 @@
       </section>
 
       <aside class="panier">
-        <h2>Mon panier</h2>
-        <ul id="lignes-panier"></ul>
-        <p id="panier-vide">Votre panier est vide.</p>
-        <button type="button" id="vider-panier">Vider le panier</button>
-        <p class="total">Total : <strong id="total">0 F CFA</strong></p>
-      </aside>
+  <h2>Mon panier</h2>
+  <ul id="lignes-panier"></ul>
+  <p id="panier-vide">Votre panier est vide.</p>
+  <button type="button" id="vider-panier">Vider le panier</button>
+
+  <form id="formulaire-promo">
+    <label for="code-promo">Code promo</label>
+    <input type="text" id="code-promo" />
+    <button type="submit">Appliquer</button>
+  </form>
+  <p id="message-promo"></p>
+
+  <p>Sous-total : <strong id="sous-total">0 F CFA</strong></p>
+  <p>Remise : <strong id="remise">0 F CFA</strong></p>
+  <p>Livraison : <strong id="livraison">Offerte</strong></p>
+  <p class="total">Total : <strong id="total">0 F CFA</strong></p>
+</aside>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

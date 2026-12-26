@@ -1,7 +1,17 @@
 import "./style.css";
 import { catalogue } from "./catalogue.ts";
 import { estTri, formatPrix, trierProduits } from "./outils.ts";
-import { ajouterAuPanier, changerQuantite, quantiteDans, retirerDuPanier, nombreArticles, totalPanier } from "./panier.ts";
+import {
+  ajouterAuPanier,
+  changerQuantite,
+  codeValide,
+  CODE_PROMO,
+  POURCENTAGE_REMISE,
+  quantiteDans,
+  resumeCommande,
+  retirerDuPanier,
+  nombreArticles,
+} from "./panier.ts";
 import type { LignePanier, Produit, Tri } from "./types.ts";
 
 function trouver<T extends HTMLElement>(selecteur: string): T {
@@ -15,15 +25,22 @@ function trouver<T extends HTMLElement>(selecteur: string): T {
 const zoneCatalogue = trouver<HTMLDivElement>("#catalogue");
 const listePanier = trouver<HTMLUListElement>("#lignes-panier");
 const zoneTotal = trouver<HTMLElement>("#total");
+const zoneSousTotal = trouver<HTMLElement>("#sous-total");
+const zoneRemise = trouver<HTMLElement>("#remise");
+const zoneLivraison = trouver<HTMLElement>("#livraison");
 const compteur = trouver<HTMLSpanElement>("#compteur");
 const champRecherche = trouver<HTMLInputElement>("#recherche");
 const filtreCategorie = trouver<HTMLSelectElement>("#filtre-categorie");
 const choixTri = trouver<HTMLSelectElement>("#tri");
 const messageVide = trouver<HTMLParagraphElement>("#panier-vide");
 const boutonVider = trouver<HTMLButtonElement>("#vider-panier");
+const formulairePromo = trouver<HTMLFormElement>("#formulaire-promo");
+const champPromo = trouver<HTMLInputElement>("#code-promo");
+const messagePromo = trouver<HTMLParagraphElement>("#message-promo");
 
 let panier: LignePanier[] = [];
 let tri: Tri = "aucun";
+let codePromo = "";
 
 function creerCarte(produit: Produit): HTMLElement {
   const carte = document.createElement("article");
@@ -107,10 +124,16 @@ function creerLignePanier(ligne: LignePanier): HTMLLIElement {
 
 function afficherPanier(): void {
   listePanier.replaceChildren(...panier.map(creerLignePanier));
-  zoneTotal.textContent = formatPrix(totalPanier(panier));
   compteur.textContent = String(nombreArticles(panier));
   messageVide.hidden = panier.length > 0;
   boutonVider.disabled = panier.length === 0;
+
+  const resume = resumeCommande(panier, codePromo);
+  zoneSousTotal.textContent = formatPrix(resume.sousTotal);
+  zoneRemise.textContent = formatPrix(resume.remise);
+  zoneLivraison.textContent = resume.livraison === 0 ? "Offerte" : formatPrix(resume.livraison);
+  zoneTotal.textContent = formatPrix(resume.total);
+
   afficherCatalogue();
 }
 
@@ -155,6 +178,18 @@ boutonVider.addEventListener("click", () => {
     panier = [];
     afficherPanier();
   }
+});
+
+formulairePromo.addEventListener("submit", (evenement) => {
+  evenement.preventDefault();
+  if (codeValide(champPromo.value)) {
+    codePromo = champPromo.value;
+    messagePromo.textContent = `Code ${CODE_PROMO} appliqué : ${POURCENTAGE_REMISE} % de remise.`;
+  } else {
+    codePromo = "";
+    messagePromo.textContent = "Code inconnu.";
+  }
+  afficherPanier();
 });
 
 console.log("La boutique démarre");
