@@ -66,19 +66,58 @@ function creerCarte(produit: Produit): HTMLElement {
   return carte;
 }
 
-function creerLignePanier(ligne: LignePanier): HTMLLIElement {
-  const li = document.createElement("li");
-  li.textContent = `${ligne.quantite} x ${ligne.produit.nom} : ${formatPrix(ligne.produit.prix * ligne.quantite)} `;
-
+function creerBouton(texte: string, action: () => void): HTMLButtonElement {
   const bouton = document.createElement("button");
   bouton.type = "button";
-  bouton.textContent = "Retirer";
-  bouton.addEventListener("click", () => {
+  bouton.textContent = texte;
+  bouton.addEventListener("click", action);
+  return bouton;
+}
+
+function changerQuantite(panier: LignePanier[], produitId: number, delta: number): LignePanier[] {
+  return panier.flatMap((ligne) => {
+    if (ligne.produit.id !== produitId) {
+      return [ligne];
+    }
+
+    const quantite = ligne.quantite + delta;
+    if (quantite <= 0) {
+      return [];
+    }
+    if (quantite > ligne.produit.stock) {
+      return [ligne];
+    }
+
+    return [{ ...ligne, quantite }];
+  });
+}
+
+function creerLignePanier(ligne: LignePanier): HTMLLIElement {
+  const li = document.createElement("li");
+
+  const moins = creerBouton("-", () => {
+    panier = changerQuantite(panier, ligne.produit.id, -1);
+    afficherPanier();
+  });
+
+  const plus = creerBouton("+", () => {
+    panier = changerQuantite(panier, ligne.produit.id, 1);
+    afficherPanier();
+  });
+  plus.disabled = ligne.quantite >= ligne.produit.stock;
+
+  const retirer = creerBouton("Retirer", () => {
     panier = retirerDuPanier(panier, ligne.produit.id);
     afficherPanier();
   });
 
-  li.append(bouton);
+  li.append(
+    moins,
+    ` ${ligne.quantite} `,
+    plus,
+    ` ${ligne.produit.nom} : ${formatPrix(ligne.produit.prix * ligne.quantite)} `,
+    retirer
+  );
   return li;
 }
 
