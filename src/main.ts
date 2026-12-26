@@ -38,7 +38,41 @@ const formulairePromo = trouver<HTMLFormElement>("#formulaire-promo");
 const champPromo = trouver<HTMLInputElement>("#code-promo");
 const messagePromo = trouver<HTMLParagraphElement>("#message-promo");
 
-let panier: LignePanier[] = [];
+const CLE_PANIER = "panier";
+
+function chargerPanier(): LignePanier[] {
+  try {
+    const texte = localStorage.getItem(CLE_PANIER);
+    if (!texte) return [];
+
+    const lignes: unknown = JSON.parse(texte);
+    if (!Array.isArray(lignes)) return [];
+
+    return lignes.flatMap((element): LignePanier[] => {
+      if (typeof element !== "object" || element === null) return [];
+
+      const ligne = element as { produit?: { id?: unknown }; quantite?: unknown };
+      const id = ligne.produit?.id;
+      if (
+        typeof id !== "string" ||
+        typeof ligne.quantite !== "number" ||
+        !Number.isInteger(ligne.quantite) ||
+        ligne.quantite <= 0
+      ) {
+        return [];
+      }
+
+      const produit = catalogue.find((item) => String(item.id) === id);
+      if (!produit) return [];
+      const quantite = Math.min(ligne.quantite, produit.stock);
+      return quantite > 0 ? [{ produit, quantite }] : [];
+    });
+  } catch {
+    return [];
+  }
+}
+
+let panier: LignePanier[] = chargerPanier();
 let tri: Tri = "aucun";
 let codePromo = "";
 
@@ -133,6 +167,12 @@ function afficherPanier(): void {
   zoneRemise.textContent = formatPrix(resume.remise);
   zoneLivraison.textContent = resume.livraison === 0 ? "Offerte" : formatPrix(resume.livraison);
   zoneTotal.textContent = formatPrix(resume.total);
+
+  try {
+    localStorage.setItem(CLE_PANIER, JSON.stringify(panier));
+  } catch {
+    console.warn("Impossible d'enregistrer le panier.");
+  }
 
   afficherCatalogue();
 }
