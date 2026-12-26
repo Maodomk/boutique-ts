@@ -1,8 +1,8 @@
 import "./style.css";
 import { catalogue } from "./catalogue.ts";
-import { formatPrix } from "./outils.ts";
-import { ajouterAuPanier, quantiteDans, retirerDuPanier, nombreArticles, totalPanier } from "./panier.ts";
-import type { LignePanier, Produit } from "./types.ts";
+import { estTri, formatPrix, trierProduits } from "./outils.ts";
+import { ajouterAuPanier, changerQuantite, quantiteDans, retirerDuPanier, nombreArticles, totalPanier } from "./panier.ts";
+import type { LignePanier, Produit, Tri } from "./types.ts";
 
 function trouver<T extends HTMLElement>(selecteur: string): T {
   const element = document.querySelector<T>(selecteur);
@@ -18,10 +18,12 @@ const zoneTotal = trouver<HTMLElement>("#total");
 const compteur = trouver<HTMLSpanElement>("#compteur");
 const champRecherche = trouver<HTMLInputElement>("#recherche");
 const filtreCategorie = trouver<HTMLSelectElement>("#filtre-categorie");
+const choixTri = trouver<HTMLSelectElement>("#tri");
 const messageVide = trouver<HTMLParagraphElement>("#panier-vide");
 const boutonVider = trouver<HTMLButtonElement>("#vider-panier");
 
 let panier: LignePanier[] = [];
+let tri: Tri = "aucun";
 
 function creerCarte(produit: Produit): HTMLElement {
   const carte = document.createElement("article");
@@ -74,24 +76,6 @@ function creerBouton(texte: string, action: () => void): HTMLButtonElement {
   return bouton;
 }
 
-function changerQuantite(panier: LignePanier[], produitId: number, delta: number): LignePanier[] {
-  return panier.flatMap((ligne) => {
-    if (ligne.produit.id !== produitId) {
-      return [ligne];
-    }
-
-    const quantite = ligne.quantite + delta;
-    if (quantite <= 0) {
-      return [];
-    }
-    if (quantite > ligne.produit.stock) {
-      return [ligne];
-    }
-
-    return [{ ...ligne, quantite }];
-  });
-}
-
 function creerLignePanier(ligne: LignePanier): HTMLLIElement {
   const li = document.createElement("li");
 
@@ -134,11 +118,13 @@ function produitsAffiches(): Produit[] {
   const categorie = filtreCategorie.value;
   const texte = champRecherche.value.trim().toLowerCase();
 
-  return catalogue.filter((produit) => {
+  const filtres = catalogue.filter((produit) => {
     const bonneCategorie = categorie === "toutes" || produit.categorie === categorie;
     const bonNom = produit.nom.toLowerCase().includes(texte);
     return bonneCategorie && bonNom;
   });
+
+  return trierProduits(filtres, tri);
 }
 
 function afficherCatalogue(): void {
@@ -156,6 +142,13 @@ function afficherCatalogue(): void {
 
 champRecherche.addEventListener("input", afficherCatalogue);
 filtreCategorie.addEventListener("change", afficherCatalogue);
+
+choixTri.addEventListener("change", () => {
+  if (estTri(choixTri.value)) {
+    tri = choixTri.value;
+    afficherCatalogue();
+  }
+});
 
 boutonVider.addEventListener("click", () => {
   if (confirm("Voulez-vous vraiment vider le panier ?")) {
